@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Prediksi - Analisis Sentimen{% endblock %}
+{% block page_title %}Riwayat Prediksi{% endblock %}
+{% block page_subtitle %}Seluruh pengujian prediksi tersimpan di SQLite (PRD 11.6){% endblock %}
+
+{% block content %}
+<div class="panel d-flex justify-content-between align-items-center flex-wrap gap-3">
+  <div>
+    <h2 class="panel-title mb-1">🕘 Total {{ total }} prediksi tersimpan</h2>
+    <p class="panel-note mb-0">
+      Menampilkan {{ rows|length }} terbaru. Informasi: tanggal/waktu, teks input,
+      hasil prediksi, dan model yang digunakan.
+    </p>
+  </div>
+  {% if not kosong %}
+  <div class="history-actions">
+    <form method="post" action="{{ url_for('history_clear') }}"
+          onsubmit="return confirm('Hapus SEMUA riwayat prediksi? Tindakan ini tidak bisa dibatalkan.');">
+      <button type="submit" class="btn btn-outline-danger btn-sm">🗑️ Hapus Semua</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{% if kosong %}
+<div class="panel empty-state">
+  <div class="icon">🕘</div>
+  <h3 class="panel-title">Belum ada riwayat</h3>
+  <p class="mb-0">Coba prediksi satu teks di halaman
+    <a href="{{ url_for('predict') }}">Prediksi Teks</a> atau unggah CSV di
+    <a href="{{ url_for('batch') }}">Batch Prediction</a> &mdash; hasilnya akan
+    tersimpan di sini.</p>
+</div>
+{% else %}
+<div class="panel table-panel">
+  <table class="table table-hover">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Waktu</th>
+        <th>Mode</th>
+        <th>Teks Input</th>
+        <th>Hasil Prediksi</th>
+        <th>Confidence</th>
+        <th>Model</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r['id'] }}</td>
+        <td class="text-nowrap">{{ r['timestamp'].replace('T', ' ') }}</td>
+        <td><span class="badge bg-secondary text-uppercase">{{ r['mode'] }}</span></td>
+        <td class="tweet-cell" title="{{ r['input_text'] }}">{{ r['input_text'] }}</td>
+        <td><span class="badge-sentimen kelas-{{ r['label'] }}">{{ r['label_name'] }}</span></td>
+        <td>
+          {% if r['probability'] is not none %}
+            {{ "%.2f"|format(r['probability'] * 100) }}%
+          {% else %}
+            n/a
+          {% endif %}
+        </td>
+        <td class="text-muted" style="font-size: 12.5px;">{{ r['model_name'] }}</td>
+        <td>
+          <form method="post" action="{{ url_for('history_delete', pred_id=r['id']) }}"
+                onsubmit="return confirm('Hapus prediksi #{{ r['id'] }}?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

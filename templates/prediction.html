@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Prediksi Teks - Analisis Sentimen{% endblock %}
+{% block page_title %}Prediksi Satu Teks{% endblock %}
+{% block page_subtitle %}Masukkan satu tweet/kalimat untuk diklasifikasi (PRD 11.3){% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <!-- ===== Form input ===== -->
+  <div class="panel">
+    <h2 class="panel-title">✍️ Input Teks</h2>
+    <form method="post" id="formPrediksi">
+      <textarea name="teks" class="pred-input" id="inputTeks"
+                placeholder="Contoh: I really love this product!&#10;&#10;Tips: coba juga teks dengan negasi, emoji, URL, atau tweet pendek..."
+                required>{{ teks }}</textarea>
+      <div class="d-flex justify-content-between align-items-center mt-3">
+        <small class="text-muted">Maksimum 280 karakter (batas tweet).</small>
+        <span class="badge bg-secondary" id="charCount">0 / 280</span>
+      </div>
+      <button type="submit" class="btn btn-primary mt-3 px-4" id="btnPrediksi">
+        <span class="spinner-border spinner-border-sm d-none me-1" id="btnSpinner"></span>
+        Prediksi Sentimen
+      </button>
+    </form>
+
+    <hr class="my-4">
+    <h3 class="panel-title">Contoh cepat</h3>
+    <div class="d-flex flex-wrap gap-2">
+      {% for contoh in [
+        "I really love this product! It makes me so happy :)",
+        "You are stupid and nobody likes you",
+        "RT @user: Don't believe those who say this isn't good, never coming back",
+        "Just bought new shoes today #shopping https://t.co/abc123",
+      ] %}
+      <button type="button" class="btn btn-outline-secondary btn-sm contoh-btn"
+              data-teks="{{ contoh }}">{{ contoh[:45] }}{% if contoh|length > 45 %}…{% endif %}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ===== Hasil ===== -->
+  <div>
+    {% if hasil %}
+    <div class="result-box {{ 'positive' if hasil.label == 0 else 'negative' }}">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Hasil Prediksi</div>
+          <div class="result-label {{ 'positive' if hasil.label == 0 else 'negative' }}">
+            {{ hasil.label_name }}
+          </div>
+        </div>
+        <span class="badge-sentimen kelas-{{ hasil.label }}">Label {{ hasil.label }}</span>
+      </div>
+
+      <div class="meta-row">
+        <span class="meta-chip">Model: <strong>{{ hasil.model_info.algorithm }}</strong></span>
+        <span class="meta-chip">Metode: <strong>{{ hasil.model_info.method }}</strong></span>
+        <span class="meta-chip">Vectorizer: <strong>{{ hasil.model_info.vectorizer }}</strong></span>
+        <span class="meta-chip">
+          Confidence:
+          {% if hasil.probability is not none %}
+            <strong>{{ "%.2f"|format(hasil.probability * 100) }}%</strong>
+          {% else %}
+            <strong>tidak tersedia</strong>
+            <span title="SVC tidak menghasilkan probability terkalibrasi; decision score tidak dipalsukan menjadi probabilitas (PRD 11.3)">ℹ️</span>
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="mt-4">
+        <div class="stat-label">Teks Input</div>
+        <p class="mb-2">{{ hasil.input }}</p>
+        <div class="stat-label">Hasil Preprocessing</div>
+        <div class="preprocessed-box">
+          {% if hasil.preprocessed %}{{ hasil.preprocessed }}{% else %}
+          <em>(kosong &mdash; teks habis dibersihkan; model memakai representasi aman "empty")</em>{% endif %}
+        </div>
+      </div>
+
+      <p class="panel-note mt-3 mb-0">
+        Arti label: 0 = {{ label_desc[0] }} &middot; 1 = {{ label_desc[1] }}
+      </p>
+    </div>
+    {% else %}
+    <div class="panel empty-state" style="height: 100%;">
+      <div class="icon">🎯</div>
+      <h3 class="panel-title">Belum ada prediksi</h3>
+      <p class="mb-0">Masukkan teks lalu klik <strong>Prediksi Sentimen</strong>.<br>
+      Hasil akan menampilkan teks input, hasil preprocessing, prediksi, dan nama model.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const input = document.getElementById('inputTeks');
+const counter = document.getElementById('charCount');
+function updateCount() {
+  counter.textContent = `${input.value.length} / 280`;
+  counter.className = 'badge ' + (input.value.length > 280 ? 'bg-danger' : 'bg-secondary');
+}
+input.addEventListener('input', updateCount);
+updateCount();
+
+// Contoh cepat
+document.querySelectorAll('.contoh-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    input.value = btn.dataset.teks;
+    updateCount();
+    input.focus();
+  });
+});
+
+// Loading indicator saat proses prediksi (PRD bagian 12)
+document.getElementById('formPrediksi').addEventListener('submit', () => {
+  const btn = document.getElementById('btnPrediksi');
+  const sp = document.getElementById('btnSpinner');
+  btn.classList.add('btn-loading');
+  sp.classList.remove('d-none');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Analisis Sentimen{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Ringkasan dataset, model terbaik, dan hasil eksperimen (data aktual){% endblock %}
+
+{% block content %}
+<!-- ===== Kartu ringkasan (PRD 11.2) ===== -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Dataset Training</div>
+    <div class="stat-value">{{ "{:,}".format(total_training) }}</div>
+    <div class="stat-sub">data bersih setelah validasi &amp; deduplikasi</div>
+  </div>
+  <div class="stat-card accent">
+    <div class="stat-label">Kelas Mayoritas (Non-Hate)</div>
+    <div class="stat-value">{{ "{:,}".format(majority) }}</div>
+    <div class="stat-sub">label 0 &middot; {{ "%.1f"|format(majority / total_training * 100) }}%</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Kelas Minoritas (Hate/Offensive)</div>
+    <div class="stat-value">{{ "{:,}".format(minority) }}</div>
+    <div class="stat-sub">label 1 &middot; {{ "%.1f"|format(minority / total_training * 100) }}%</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Akurasi Model Terbaik</div>
+    <div class="stat-value">{{ "%.2f"|format(accuracy * 100) }}%</div>
+    <div class="stat-sub">validasi stratified 80:20</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Macro F1 Model Terbaik</div>
+    <div class="stat-value">{{ "%.4f"|format(macro_f1) }}</div>
+    <div class="stat-sub">recall kelas 1: {{ "%.4f"|format(recall_1) }}</div>
+  </div>
+</div>
+
+<!-- ===== Model terbaik ===== -->
+<div class="panel">
+  <h2 class="panel-title">🏆 Model Terbaik (dipilih berdasarkan macro F1, bukan accuracy)</h2>
+  <div class="meta-row">
+    <span class="meta-chip">Algoritma: <strong>{{ best['algorithm_label'] }}</strong></span>
+    <span class="meta-chip">Metode: <strong>{{ best['method'] }}</strong></span>
+    <span class="meta-chip">Vectorizer: <strong>{{ best['vectorizer']|upper }}</strong></span>
+    <span class="meta-chip">Accuracy: <strong>{{ "%.4f"|format(best['accuracy']) }}</strong></span>
+    <span class="meta-chip">Macro F1: <strong>{{ "%.4f"|format(best['macro_f1']) }}</strong></span>
+    <span class="meta-chip">Recall kelas 1: <strong>{{ "%.4f"|format(best['recall_1']) }}</strong></span>
+    <span class="meta-chip">Waktu training: <strong>{{ "%.1f"|format(best['train_time_sec']) }} s</strong></span>
+  </div>
+  <p class="panel-note mt-3 mb-0">
+    Pemetaan label: <strong>0 = {{ label_desc[0].split(' - ')[0] }}</strong> &middot;
+    <strong>1 = {{ label_desc[1].split(' - ')[0] }}</strong>
+    (dataset klasifikasi hate-speech &mdash; bukan positif/negatif murni).
+  </p>
+</div>
+
+<!-- ===== Grafik perbandingan model (Chart.js) ===== -->
+<div class="panel">
+  <h2 class="panel-title">📊 Perbandingan Performa: Algoritma &times; Metode Penanganan Imbalance</h2>
+  <div class="chart-box"><canvas id="chartComparasi"></canvas></div>
+  <p class="panel-note mt-2">
+    Sumbu Y: macro F1 (validasi stratified 80:20, vectorizer BoW).
+    Macro F1 dipakai karena accuracy menyesatkan pada data imbalanced 13:1 (PRD 9.6).
+  </p>
+</div>
+
+<div class="grid-2">
+  <!-- ===== Distribusi sentimen testing set ===== -->
+  <div class="panel">
+    <h2 class="panel-title">🗳️ Distribusi Sentimen &mdash; Hasil Prediksi Testing Set</h2>
+    {% if test_dist %}
+      <div class="chart-box short"><canvas id="chartTestDist"></canvas></div>
+      <p class="panel-note mt-2">
+        {{ "{:,}".format(test_total) }} tweet testing Kaggle (tanpa label) diprediksi
+        model terbaik. Distribusi hasil prediksi &mdash; bukan metrik evaluasi (PRD 4.3).
+      </p>
+    {% else %}
+      <div class="empty-state">
+        <div class="icon">⏳</div>
+        <p>Hasil prediksi testing set belum ada.<br>
+        Jalankan <code>venv\Scripts\python -m src.test_set_prediction</code>.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ===== WordCloud ===== -->
+  <div class="panel">
+    <h2 class="panel-title">☁️ WordCloud per Kelas (EDA &mdash; PRD 10.3)</h2>
+    <img src="{{ url_for('static', filename='images/wordcloud_class0.png') }}"
+         alt="WordCloud Kelas 0" class="img-fluid rounded mb-2"
+         style="max-height: 150px; object-fit: contain; width: 100%;">
+    <img src="{{ url_for('static', filename='images/wordcloud_class1.png') }}"
+         alt="WordCloud Kelas 1" class="img-fluid rounded"
+         style="max-height: 150px; object-fit: contain; width: 100%;">
+    <p class="panel-note mt-2">
+      Atas: Non-Hate (biru) &middot; Bawah: Hate/Offensive (merah).
+      Frekuensi kata tidak selalu menunjukkan sentimen &mdash; konteks tetap berpengaruh.
+    </p>
+  </div>
+</div>
+
+<!-- ===== Figur EDA lainnya ===== -->
+<div class="panel">
+  <h2 class="panel-title">🗂️ Figur EDA &amp; Evaluasi Lengkap (untuk laporan akhir)</h2>
+  <div class="row g-3">
+    {% for img, judul in [
+      ('class_distribution.png', 'Distribusi Kelas'),
+      ('word_frequency.png', 'Frekuensi Kata Top-20'),
+      ('tweet_length.png', 'Distribusi Panjang Tweet'),
+      ('confusion_matrix_best.png', 'Confusion Matrix Model Terbaik'),
+      ('model_comparison.png', 'Perbandingan Macro F1'),
+      ('test_set_sentiment_dist.png', 'Distribusi Sentimen Testing Set'),
+    ] %}
+    <div class="col-md-4 col-6">
+      <a href="{{ url_for('static', filename='images/' + img) }}" target="_blank">
+        <img src="{{ url_for('static', filename='images/' + img) }}"
+             alt="{{ judul }}" class="img-fluid rounded border">
+      </a>
+      <div class="panel-note mt-1 text-center">{{ judul }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels = {{ chart_labels|safe }};
+const datasets = {{ chart_datasets|safe }};
+
+new Chart(document.getElementById('chartComparasi'), {
+  type: 'bar',
+  data: { labels, datasets: datasets.map(d => ({...d, borderWidth: 1})) },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(4)}` } }
+    },
+    scales: {
+      y: { beginAtZero: true, max: 1, title: { display: true, text: 'Macro F1' } },
+      x: { ticks: { maxRotation: 15 } }
+    }
+  }
+});
+
+{% if test_dist %}
+const testDist = {{ test_dist | tojson }};
+new Chart(document.getElementById('chartTestDist'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Non-Hate', 'Hate/Offensive'],
+    datasets: [{
+      data: [testDist['0'] || 0, testDist['1'] || 0],
+      backgroundColor: ['#3d6fb4', '#c44e52'],
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed.toLocaleString()} tweet` } }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

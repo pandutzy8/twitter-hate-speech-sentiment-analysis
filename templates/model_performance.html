@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Performa Model - Analisis Sentimen{% endblock %}
+{% block page_title %}Performa Model{% endblock %}
+{% block page_subtitle %}Perbandingan 4 algoritma × 5 metode imbalance — hasil eksperimen aktual (PRD 11.5){% endblock %}
+
+{% block content %}
+<!-- ===== Kartu metrik model terbaik ===== -->
+<div class="stat-grid">
+  <div class="stat-card accent">
+    <div class="stat-label">Accuracy</div>
+    <div class="stat-value">{{ "%.4f"|format(metrics.accuracy) }}</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Macro F1</div>
+    <div class="stat-value">{{ "%.4f"|format(metrics.macro_f1) }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Precision (kelas 1)</div>
+    <div class="stat-value">{{ "%.4f"|format(metrics.precision_kelas_1) }}</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Recall (kelas 1)</div>
+    <div class="stat-value">{{ "%.4f"|format(metrics.recall_kelas_1) }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Weighted F1</div>
+    <div class="stat-value">{{ "%.4f"|format(metrics.weighted_f1) }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Waktu Training</div>
+    <div class="stat-value">{{ "%.1f"|format(metrics.train_time_sec) }}<small style="font-size:14px"> s</small></div>
+  </div>
+</div>
+
+<!-- ===== Grafik macro F1 ===== -->
+<div class="panel">
+  <h2 class="panel-title">📊 Macro F1: Algoritma × Metode Penanganan Imbalance (BoW)</h2>
+  <div class="chart-box"><canvas id="chartMacroF1"></canvas></div>
+</div>
+
+<div class="grid-2">
+  <!-- ===== Waktu training ===== -->
+  <div class="panel">
+    <h2 class="panel-title">⏱️ Rata-rata Waktu Training per Algoritma</h2>
+    <div class="chart-box short"><canvas id="chartWaktu"></canvas></div>
+    <p class="panel-note mt-2">Rata-rata dari seluruh metode imbalance per algoritma (detik).</p>
+  </div>
+
+  <!-- ===== Confusion matrix ===== -->
+  <div class="panel">
+    <h2 class="panel-title">🧮 Confusion Matrix Model Terbaik</h2>
+    <img src="{{ url_for('static', filename='images/confusion_matrix_best.png') }}"
+         alt="Confusion Matrix" class="img-fluid rounded d-block mx-auto"
+         style="max-height: 280px; object-fit: contain;">
+    <p class="panel-note mt-2 text-center">
+      TN={{ cm.tn }}, FP={{ cm.fp }}, FN={{ cm.fn }}, TP={{ cm.tp }}
+      &mdash; pada validasi stratified 80:20.
+    </p>
+  </div>
+</div>
+
+<!-- ===== Tabel 20 konfigurasi ===== -->
+<div class="panel table-panel">
+  <h2 class="panel-title">📋 Tabel Perbandingan Seluruh Konfigurasi ({{ tabel_rows|length }} baris)</h2>
+  <table class="table table-hover">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Algoritma</th>
+        <th>Metode Imbalance</th>
+        <th>Accuracy</th>
+        <th>Precision (1)</th>
+        <th>Recall (1)</th>
+        <th>Macro F1</th>
+        <th>Weighted F1</th>
+        <th>Waktu (s)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in tabel_rows %}
+      <tr class="{{ 'row-best' if r.is_best else '' }}">
+        <td>{{ loop.index }}</td>
+        <td>{{ r.algorithm }}</td>
+        <td>{{ r.method }}{% if r.is_best %} 🏆{% endif %}</td>
+        <td>{{ r.accuracy }}</td>
+        <td>{{ r.precision_1 }}</td>
+        <td>{{ r.recall_1 }}</td>
+        <td>{{ r.macro_f1 }}</td>
+        <td>{{ r.weighted_f1 }}</td>
+        <td>{{ r.train_time }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="panel-note mt-3 mb-0">
+    Baris hijau = model terbaik (dipilih berdasar <strong>macro F1</strong> → recall kelas
+    minoritas → accuracy; PRD 9.6). Seluruh nilai dari validasi internal stratified 80:20
+    dengan vectorizer BoW &mdash; angka aktual, bukan ilustrasi (PRD 9.7).
+  </p>
+</div>
+
+<!-- ===== Catatan interpretasi ===== -->
+<div class="panel">
+  <h2 class="panel-title">📝 Temuan Utama Eksperimen</h2>
+  <ul class="mb-0" style="font-size: 14.5px; line-height: 1.8;">
+    <li><strong>Baseline mengelabui dengan accuracy tinggi</strong> &mdash; mis. Random Forest accuracy 0,9570 tetapi recall kelas 1 hanya 0,4962.</li>
+    <li><strong>Oversampling menaikkan macro F1 &amp; recall kelas minoritas</strong> &mdash; mis. LogReg recall-1 0,4207 → 0,7078.</li>
+    <li><strong>Undersampling memperbaiki recall tapi menurunkan precision</strong> &mdash; banyak data mayoritas dibuang.</li>
+    <li><strong>SMOTE tidak serta-merta lebih baik</strong> pada matriks BoW sparse berdimensi tinggi (PRD 8.2).</li>
+    <li><strong>Tidak ada satu metode menang di semua algoritma</strong> &mdash; pemilihan model wajib memakai macro F1 + recall kelas minoritas.</li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+new Chart(document.getElementById('chartMacroF1'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels|safe }},
+    datasets: {{ chart_datasets|safe }}
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top' },
+      tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(4)}` } }
+    },
+    scales: {
+      y: { beginAtZero: true, max: 1, title: { display: true, text: 'Macro F1' } },
+      x: { ticks: { maxRotation: 15 } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartWaktu'), {
+  type: 'bar',
+  data: {
+    labels: {{ waktu_labels|safe }},
+    datasets: [{
+      label: 'Rata-rata waktu training (s)',
+      data: {{ waktu_values|safe }},
+      backgroundColor: '#3d6fb4',
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { beginAtZero: true, title: { display: true, text: 'Detik' } }
+    }
+  }
+});
+</script>
+{% endblock %}

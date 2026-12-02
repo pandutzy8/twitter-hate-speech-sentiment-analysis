@@ -1,0 +1,62 @@
+{
+  "model_terbaik": {
+    "vectorizer": "bow",
+    "algorithm": "svc",
+    "algorithm_label": "SVC (linear kernel)",
+    "method": "baseline"
+  },
+  "metrik_validasi_stratified_80_20": {
+    "accuracy": 0.9556,
+    "precision_kelas_0": 0.9658,
+    "recall_kelas_0": 0.9874,
+    "precision_kelas_1": 0.7482,
+    "recall_kelas_1": 0.5164,
+    "macro_f1": 0.7938,
+    "weighted_f1": 0.9518,
+    "confusion_matrix": {
+      "tn": 5418,
+      "fp": 69,
+      "fn": 192,
+      "tp": 205
+    },
+    "train_time_sec": 41.32
+  },
+  "pemetaan_label": {
+    "0": "Non-Hate (normal) - tweet tanpa unsur kebencian",
+    "1": "Hate/Offensive - tweet mengandung unsur rasis, seksis, atau serangan personal",
+    "catatan": "Dataset klasifikasi hate-speech (bukan positif/negatif murni). Pemetaan divalidasi - lihat reports/data_validation.md."
+  },
+  "dataset": {
+    "jumlah_data_training_final": 29420,
+    "distribusi_label": {
+      "0": 27434,
+      "1": 1986
+    },
+    "jumlah_data_testing": 17197,
+    "catatan": "File mentah hanya berisi 31.950 baris (paper: 31.962); 12 baris hilang permanen akibat re-save Excel."
+  },
+  "cara_prediksi": [
+    "preprocessing memakai src.preprocessing.preprocess_text (identik saat training)",
+    "vectorizer.pkl (BoW/CountVectorizer terpilih) mengubah teks menjadi fitur",
+    "best_model.pkl menghasilkan prediksi kelas 0/1"
+  ],
+  "kriteria_pemilihan": "macro F1 (utama), recall kelas minoritas, lalu accuracy",
+  "catatan_svc": "SVC berkernel linear dipakai karena SVC RBF tidak realistis pada matriks teks sparse ~23.5k x 10k (butuh ribuan GB memori matriks kernel).",
+  "pencegahan_leakage": [
+    "split sebelum resampling",
+    "resampling hanya pada data training internal",
+    "vectorizer hanya di-fit pada data training internal",
+    "validation set selalu distribusi asli"
+  ],
+  "jumlah_konfigurasi_dieksperimen": 20,
+  "file": {
+    "model_path": "C:\\Users\\pandu\\OneDrive\\Dokumen\\MACHINE LEARNING\\sentiment-analysis\\models\\best_model.pkl",
+    "vectorizer_path": "C:\\Users\\pandu\\OneDrive\\Dokumen\\MACHINE LEARNING\\sentiment-analysis\\models\\vectorizer.pkl"
+  },
+  "versi_library": {
+    "python_sklearn": "1.7.2",
+    "pandas": "2.3.3",
+    "numpy": "2.2.6"
+  },
+  "timestamp": "2026-11-30T23:08:54"
+}

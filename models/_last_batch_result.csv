@@ -1,0 +1,3 @@
+﻿id,tweet,clean_text,label,label_name,probability
+1,I love this great day,love great day,0,Non-Hate,
+2,I hate this terrible service,hate terribl servic,0,Non-Hate,

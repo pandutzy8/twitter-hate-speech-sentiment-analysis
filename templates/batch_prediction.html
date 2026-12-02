@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Batch Prediction - Analisis Sentimen{% endblock %}
+{% block page_title %}Batch Prediction (CSV){% endblock %}
+{% block page_subtitle %}Unggah CSV berisi tweet, dapatkan prediksi seluruh baris + unduh hasil (PRD 11.4){% endblock %}
+
+{% block content %}
+<div class="panel">
+  <h2 class="panel-title">📁 Unggah File CSV</h2>
+  {% if error %}
+  <div class="alert-error mb-3">⚠️ {{ error }}</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" id="formBatch" class="row g-3 align-items-end">
+    <div class="col-md-8">
+      <label class="form-label">File CSV (kolom teks: <code>tweet</code>, <code>text</code>, atau <code>teks</code>)</label>
+      <input type="file" name="file" accept=".csv" class="form-control" id="fileInput" required>
+    </div>
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-primary w-100" id="btnBatch">
+        <span class="spinner-border spinner-border-sm d-none me-1" id="btnSpinner"></span>
+        Proses Prediksi
+      </button>
+    </div>
+  </form>
+
+  <div class="panel-note mt-3">
+    Contoh format: kolom <code>id,tweet</code> &mdash; atau cukup satu kolom teks saja.
+    Sistem memvalidasi kolom, memakai preprocessing identik dengan training,
+    lalu menampilkan hasil per baris beserta distribusinya.
+  </div>
+</div>
+
+{% if hasil_tabel is not none %}
+<div class="grid-2">
+  <!-- Distribusi hasil prediksi -->
+  <div class="panel">
+    <h2 class="panel-title">📊 Distribusi Hasil Prediksi
+      {% if nama_file %}<small class="text-muted">({{ nama_file }})</small>{% endif %}
+    </h2>
+    <div class="chart-box short"><canvas id="chartBatch"></canvas></div>
+  </div>
+
+  <!-- Aksi unduh -->
+  <div class="panel d-flex flex-column justify-content-center">
+    <h2 class="panel-title">⬇️ Unduh Hasil</h2>
+    <p class="panel-note">
+      File CSV berisi kolom asli + <code>clean_text</code>, <code>label</code>,
+      <code>label_name</code>, dan <code>probability</code> (jika model menyediakan).
+    </p>
+    <a href="{{ url_for('batch_download') }}" class="btn btn-success px-4 align-self-start">
+      Unduh Hasil Prediksi (CSV)
+    </a>
+    <p class="panel-note mt-3 mb-0">
+      Ringkasan 100 baris pertama disimpan ke riwayat pengujian.
+    </p>
+  </div>
+</div>
+
+<!-- Tabel hasil (maks 200 baris tampil; unduhan tetap lengkap) -->
+<div class="panel table-panel">
+  <h2 class="panel-title">📋 Hasil Prediksi
+    <small class="text-muted">(menampilkan {{ hasil_tabel|length }} baris pertama &mdash; unduhan berisi seluruh baris)</small>
+  </h2>
+  <table class="table table-hover">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Tweet</th>
+        <th>Hasil Preprocessing</th>
+        <th>Prediksi</th>
+        <th>Confidence</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for _, r in hasil_tabel.iterrows() %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td class="tweet-cell" title="{{ r['tweet'] }}">{{ r['tweet'] }}</td>
+        <td class="tweet-cell text-muted" title="{{ r['clean_text'] }}">{{ r['clean_text'] }}</td>
+        <td><span class="badge-sentimen kelas-{{ r['label'] }}">{{ r['label_name'] }}</span></td>
+        <td>
+          {% if r['probability'] == r['probability'] and r['probability'] is not none %}
+            {{ "%.2f"|format(r['probability'] * 100) }}%
+          {% else %}
+            n/a
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif not error %}
+<div class="panel empty-state">
+  <div class="icon">📂</div>
+  <h3 class="panel-title">Belum ada file diproses</h3>
+  <p class="mb-0">Unggah file CSV lalu klik <strong>Proses Prediksi</strong>.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if distribusi %}
+new Chart(document.getElementById('chartBatch'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ distribusi.labels | tojson }},
+    datasets: [{
+      data: {{ distribusi.data | tojson }},
+      backgroundColor: ['#3d6fb4', '#c44e52'],
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed.toLocaleString()} tweet` } }
+    }
+  }
+});
+{% endif %}
+
+document.getElementById('formBatch').addEventListener('submit', () => {
+  const btn = document.getElementById('btnBatch');
+  const sp = document.getElementById('btnSpinner');
+  btn.classList.add('btn-loading');
+  sp.classList.remove('d-none');
+});
+</script>
+{% endblock %}

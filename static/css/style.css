@@ -1,0 +1,279 @@
+/* ===== Social Media Sentiment Analysis - UI (PRD bagian 12) =====
+   Palet: navy/dark blue, putih, abu-abu, aksen seperlunya.
+   Karakteristik: sidebar, dashboard cards, tabel rapi, responsif. */
+
+:root {
+  --navy: #1f2a44;
+  --navy-2: #2b3a5f;
+  --accent: #3d6fb4;
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --text: #2c3446;
+  --muted: #7a8499;
+  --border: #e3e8f0;
+  --green: #2e9e6b;
+  --red: #c44e52;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-shell { display: flex; min-height: 100vh; }
+
+/* ===== Sidebar ===== */
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
+  color: #dbe2f0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.sidebar-brand strong { display: block; color: #fff; font-size: 15px; }
+.sidebar-brand small { color: #9fb0cf; font-size: 11px; }
+.brand-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(61, 111, 180, .25);
+}
+
+.sidebar .nav { padding: 14px 10px; flex: 1; }
+.sidebar .nav-link {
+  color: #c3cee3;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 4px;
+  font-size: 14px;
+  transition: background .15s, color .15s;
+}
+.sidebar .nav-link:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.sidebar .nav-link.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  color: #8fa1c2;
+  font-size: 11px;
+}
+
+/* ===== Konten ===== */
+.content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.content-header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 32px;
+}
+.page-title { font-size: 22px; font-weight: 700; margin: 0; }
+.page-subtitle { color: var(--muted); font-size: 13px; }
+
+.badge-model {
+  background: #eaf1fb;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 20px;
+}
+
+.content-body { padding: 26px 32px; flex: 1; }
+
+.content-footer {
+  padding: 14px 32px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+
+/* ===== Dashboard cards ===== */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(31, 42, 68, .05);
+}
+.stat-card .stat-label {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.stat-card .stat-value { font-size: 26px; font-weight: 700; }
+.stat-card .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.stat-card.accent .stat-value { color: var(--accent); }
+.stat-card.green .stat-value { color: var(--green); }
+.stat-card.red .stat-value { color: var(--red); }
+
+/* ===== Panel / chart ===== */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 22px;
+  box-shadow: 0 1px 3px rgba(31, 42, 68, .05);
+}
+.panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+.panel-note { font-size: 12px; color: var(--muted); }
+
+.chart-box { position: relative; height: 320px; }
+.chart-box.short { height: 260px; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+@media (max-width: 992px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ===== Tabel ===== */
+.table-panel { overflow-x: auto; }
+.table {
+  font-size: 13.5px;
+  margin-bottom: 0;
+}
+.table thead th {
+  background: #f0f3f9;
+  color: var(--navy);
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+}
+.table tbody tr:hover { background: #f7f9fc; }
+.table .row-best { background: #eef6f1 !important; }
+.table .row-best td { font-weight: 600; }
+
+/* ===== Form prediksi ===== */
+.pred-input {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 15px;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  transition: border-color .15s;
+}
+.pred-input:focus { border-color: var(--accent); box-shadow: none; }
+
+.result-box {
+  border-radius: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.result-box.positive { border-left: 5px solid var(--green); }
+.result-box.negative { border-left: 5px solid var(--red); }
+
+.result-label { font-size: 24px; font-weight: 700; }
+.result-label.positive { color: var(--green); }
+.result-label.negative { color: var(--red); }
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.meta-chip {
+  background: #f0f3f9;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  color: var(--navy);
+}
+.meta-chip code { background: none; color: inherit; }
+
+.preprocessed-box {
+  background: #f7f9fc;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+/* ===== Empty & error state (PRD bagian 12) ===== */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+}
+.empty-state .icon { font-size: 42px; margin-bottom: 10px; }
+
+.alert-error {
+  background: #fdecec;
+  border: 1px solid #f5c2c4;
+  color: #9b2c31;
+  border-radius: 10px;
+  padding: 13px 18px;
+  font-size: 14px;
+}
+
+/* ===== Loading indicator (PRD bagian 12) ===== */
+.btn-loading { pointer-events: none; opacity: .7; }
+.spinner-border-sm { width: 1rem; height: 1rem; }
+
+/* ===== Riwayat ===== */
+.history-actions { display: flex; gap: 8px; }
+.tweet-cell {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== Badge sentimen ===== */
+.badge-sentimen {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 14px;
+}
+.badge-sentimen.kelas-0 { background: #e8f1fc; color: var(--accent); }
+.badge-sentimen.kelas-1 { background: #fdecec; color: var(--red); }
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; position: static; }
+  .sidebar .nav { display: flex; flex-wrap: wrap; padding: 10px; }
+  .sidebar .nav-link { margin: 2px; }
+  .content-header, .content-body, .content-footer { padding-left: 16px; padding-right: 16px; }
+}

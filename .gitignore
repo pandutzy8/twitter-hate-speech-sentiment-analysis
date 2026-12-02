@@ -1,0 +1,18 @@
+# Dokumen — tidak ikut ke repo
+PRD.txt
+JURNAL.md
+LAPORAN.md
+Laporan.docx
+Laporan.pdf
+Published_Social_Media_Sentiment_Analysis_Using_Twitter_Dataset.pdf
+reports/
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Lainnya
+database/app.db
+.DS_Store
